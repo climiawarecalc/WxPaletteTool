@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WxColormapTools — Meteorological Colormap Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        midnight: {
+                            950: '#090a0f',
+                            900: '#11131a',
+                            850: '#151821',
+                            800: '#181b24',
+                            700: '#262b38',
+                            600: '#343b4d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbars & Checkerboard Pattern */
+        .checkerboard {
+            background-image: 
+                linear-gradient(45deg, #cbd5e1 25%, transparent 25%), 
+                linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #cbd5e1 75%), 
+                linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+            background-size: 14px 14px;
+            background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+            background-color: #f1f5f9;
+        }
+        .dark .checkerboard {
+            background-image: 
+                linear-gradient(45deg, #262b38 25%, transparent 25%), 
+                linear-gradient(-45deg, #262b38 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #262b38 75%), 
+                linear-gradient(-45deg, transparent 75%, #262b38 75%);
+            background-color: #11131a;
+        }
+
+        /* Custom Color Picker Reset */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+            background: transparent;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            border-radius: 6px;
+        }
+
+        /* Subtle Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #262b38;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #343b4d;
+        }
+    </style>
+</head>
+<body class="bg-white text-slate-900 dark:bg-midnight-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col selection:bg-sky-500/20 selection:text-sky-600 dark:selection:text-sky-300">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-midnight-900/90 backdrop-blur-md border-b border-slate-200 dark:border-midnight-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Dev Badge -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-sm shadow-sky-500/20 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                    </svg>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">WxColormapTools</span>
+                </div>
+            </div>
+
+            <!-- Right Controls: Browse wxtools.org, Sample Presets & Theme Toggle -->
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <a href="https://www.wxtools.org/" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Browse Colormaps</span>
+                    <span class="sm:hidden">wxtools.org</span>
+                    <svg class="w-3 h-3 opacity-75" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+
+                <div class="relative">
+                    <select id="global-preset-select" onchange="loadBuiltInPreset(this.value)" aria-label="Load Sample Preset"
+                        class="text-xs font-medium bg-slate-50 hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 sm:px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500/40 transition cursor-pointer">
+                        <option value="">Load Preset...</option>
+                        <option value="nws_radar">NWS Base Reflectivity (dBZ)</option>
+                    </select>
+                </div>
+
+                <button id="theme-toggle-btn" onclick="toggleTheme()" type="button" aria-label="Toggle Dark Mode"
+                    class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-midnight-700 transition flex items-center gap-1.5 text-xs font-semibold">
+                    <!-- Sun Icon (shown in Dark Mode) -->
+                    <svg id="icon-sun" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <!-- Moon Icon (shown in Light Mode) -->
+                    <svg id="icon-moon" class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                    <span id="theme-label" class="hidden lg:inline">Dark</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- MODE SWITCHER TABS -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-midnight-900 border border-slate-200/80 dark:border-midnight-700 self-start">
+                <button id="tab-btn-create" onclick="switchTab('create')" type="button"
+                    class="px-5 py-2 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-midnight-800 text-sky-600 dark:text-sky-400 shadow-sm">
+                    Studio
+                </button>
+                <button id="tab-btn-convert" onclick="switchTab('convert')" type="button"
+                    class="px-5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+                    Convert
+                </button>
+            </div>
+
+            <div class="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">AguaceroWx / GIS (.pal)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">RadarScope / WeatherWise</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">GWCFC Radar</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">WSV3 (.wspal)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">PolarWx (.json)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">Windy (.txt)</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">GRLevelX / GR2A</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 font-mono text-[11px]">ArcGIS / QGIS / GMT</span>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             PANEL 1: STUDIO (INSPIRED BY WXTOOLS.ORG/CREATE)
+        ====================================================================== -->
+        <section id="panel-create" class="space-y-6">
+
+            <!-- LIVE COLOR RAMP PREVIEW CARD -->
+            <div class="bg-slate-50/80 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Live Colormap Ramp</h2>
+                        <span id="studio-stop-count" class="text-xs font-mono px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">0 stops</span>
+                    </div>
+
+                    <!-- Preview Render Mode & Hover Readout -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div id="ramp-inspector" class="hidden sm:flex items-center gap-2 text-xs font-mono px-2.5 py-1 rounded-lg bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 text-slate-600 dark:text-slate-300">
+                            <span id="inspector-swatch" class="w-3 h-3 rounded-sm border border-slate-300 dark:border-slate-600 inline-block"></span>
+                            <span id="inspector-text">Hover ramp to inspect • Click to add stop</span>
+                        </div>
+
+                        <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-midnight-800 p-0.5 border border-slate-200 dark:border-midnight-700">
+                            <button id="ramp-mode-smooth" onclick="setRampRenderMode('smooth')" type="button"
+                                class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-midnight-700 text-slate-900 dark:text-white shadow-xs transition">
+                                Smooth
+                            </button>
+                            <button id="ramp-mode-stepped" onclick="setRampRenderMode('stepped')" type="button"
+                                class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                                Stepped / Solid
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Canvas Bar -->
+                <div class="relative w-full h-14 rounded-xl overflow-hidden checkerboard border border-slate-300 dark:border-midnight-600 shadow-inner cursor-crosshair group"
+                     id="ramp-wrapper">
+                    <canvas id="studio-ramp-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Tick Marks Bar -->
+                <div id="ramp-ticks" class="relative w-full h-5 mt-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 select-none"></div>
+            </div>
+
+            <!-- TWO-COLUMN WORKSPACE: LEFT = STOPS & TOOLS, RIGHT = EXPORT & FORMAT CONFIG -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- LEFT COLUMN (7 cols): IMPORT, TRANSFORMATIONS, COLOR STOPS -->
+                <div class="lg:col-span-7 space-y-6">
+
+                    <!-- Collapsible / Compact Import Bar -->
+                    <div class="bg-slate-50/80 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                                <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                </svg>
+                                Import Palette into Studio
+                            </h3>
+                            <span class="text-xs text-slate-400 dark:text-slate-500">Auto-detects all 12 formats</span>
+                        </div>
+
+                        <textarea id="import-editor-input" rows="2" placeholder="Paste AguaceroWx / GIS .pal, RadarScope/WeatherWise .pal, GWCFC Radar .pal, WSV3 .wspal, PolarWx JSON, Windy array, GRLevelX, GR2A, ArcGIS .clr, QGIS, GMT .cpt, or Ventusky tuple..."
+                            class="w-full font-mono text-xs p-3 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-sky-300 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40 resize-y mb-3"></textarea>
+
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <select id="import-editor-format"
+                                class="text-xs font-medium bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                                <option value="auto">Auto-Detect Format</option>
+                                <option value="gis">AguaceroWx / GIS (.pal)</option>
+                                <option value="radarscope">RadarScope / WeatherWise (.pal)</option>
+                                <option value="gwcfc">GWCFC Radar (.pal)</option>
+                                <option value="wspal">WSV3 (.wspal)</option>
+                                <option value="polarwx">PolarWx (.json)</option>
+                                <option value="windy">Windy (.txt)</option>
+                                <option value="grlevelx">GRLevelX (.pal)</option>
+                                <option value="gr2a2">GR2Analyst 2 (.pal)</option>
+                                <option value="arcgis">ArcGIS Pro / ArcMap (.clr)</option>
+                                <option value="qgis">QGIS Raster Color Map (.txt)</option>
+                                <option value="cpt">GMT / Panoply / Matplotlib (.cpt)</option>
+                                <option value="tuple">Ventusky / CSS Tuple (.txt)</option>
+                            </select>
+
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-midnight-700 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+                                </svg>
+                                Browse File
+                                <input type="file" accept=".wspal,.pal,.json,.txt,.clr,.cpt" class="hidden" onchange="handleFileLoad(event, 'import-editor-input', 'import-editor-format', true)">
+                            </label>
+
+                            <button onclick="importToEditor()" type="button"
+                                class="ml-auto px-4 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-xs transition">
+                                Load into Editor
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Value & Palette Transformations Card -->
+                    <div class="bg-slate-50/80 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Transformations & Utilities</h3>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="sortStops()" type="button" title="Sort stops ascending by value"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-midnight-700 transition">
+                                    Sort ↑
+                                </button>
+                                <button onclick="reverseStopColors()" type="button" title="Reverse colors across existing values"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-midnight-700 transition">
+                                    Reverse Colors
+                                </button>
+                                <button onclick="distributeStopsEvenly()" type="button" title="Space values evenly between min and max"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-midnight-700 transition">
+                                    Even Spacing
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <!-- Unit Conversion -->
+                            <div class="p-3 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Unit Conversion</label>
+                                <div class="flex gap-2">
+                                    <select id="unit-conversion-type"
+                                        class="flex-1 min-w-0 text-xs font-medium bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-2 text-slate-800 dark:text-slate-200 focus:outline-none">
+                                        <optgroup label="Temperature">
+                                            <option value="k_to_c">Kelvin → Celsius (°C)</option>
+                                            <option value="c_to_k">Celsius → Kelvin (K)</option>
+                                            <option value="c_to_f">Celsius → Fahrenheit (°F)</option>
+                                            <option value="f_to_c">Fahrenheit → Celsius (°C)</option>
+                                            <option value="k_to_f">Kelvin → Fahrenheit (°F)</option>
+                                            <option value="f_to_k">Fahrenheit → Kelvin (K)</option>
+                                        </optgroup>
+                                        <optgroup label="Wind Speed">
+                                            <option value="ms_to_kts">m/s → Knots (kts)</option>
+                                            <option value="kts_to_ms">Knots → m/s</option>
+                                            <option value="ms_to_mph">m/s → mph</option>
+                                            <option value="mph_to_ms">mph → m/s</option>
+                                        </optgroup>
+                                        <optgroup label="Precipitation / Distance">
+                                            <option value="mm_to_in">mm → Inches (in)</option>
+                                            <option value="in_to_mm">Inches → mm</option>
+                                            <option value="mm_to_cm">mm → cm</option>
+                                            <option value="cm_to_mm">cm → mm</option>
+                                            <option value="in_to_cm">Inches → cm</option>
+                                            <option value="cm_to_in">cm → Inches (in)</option>
+                                        </optgroup>
+                                    </select>
+                                    <button onclick="applyUnitConversion()" type="button"
+                                        class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white transition shrink-0">
+                                        Apply
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Manual Math -->
+                            <div class="p-3 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Manual Offset / Scale</label>
+                                <div class="flex gap-2">
+                                    <select id="math-operator"
+                                        class="text-xs font-mono font-semibold bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2 py-2 text-slate-800 dark:text-slate-200">
+                                        <option value="add">+ Add</option>
+                                        <option value="sub">- Sub</option>
+                                        <option value="mult">× Mul</option>
+                                        <option value="div">÷ Div</option>
+                                    </select>
+                                    <input type="number" id="math-val" step="any" placeholder="0"
+                                        class="w-20 min-w-0 text-xs font-mono bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-2 text-slate-800 dark:text-slate-200">
+                                    <button onclick="applyManualMath()" type="button"
+                                        class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white transition shrink-0 ml-auto">
+                                        Apply
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Color Stops Editor List -->
+                    <div class="bg-slate-50/80 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Color Stops</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Edit values, colors, 0–255 alpha, and per-stop statement types</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="batch-stop-type" onchange="applyBatchStopType(this.value)" aria-label="Set all stop types"
+                                    class="text-xs font-semibold bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-2 text-slate-700 dark:text-slate-200">
+                                    <option value="">Set All Types...</option>
+                                    <option value="gradient">All: Gradient</option>
+                                    <option value="gradient_alpha">All: Gradient + Alpha</option>
+                                    <option value="solid">All: Solid Color</option>
+                                    <option value="solid_alpha">All: Solid + Alpha</option>
+                                </select>
+                                <button onclick="addStop()" type="button"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-xs transition">
+                                    <span>+ Add Stop</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Column Headers -->
+                        <div class="hidden sm:grid sm:grid-cols-12 gap-2 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            <div class="col-span-2">Value</div>
+                            <div class="col-span-4">Color / Hex</div>
+                            <div class="col-span-2">Alpha</div>
+                            <div class="col-span-3">Type</div>
+                            <div class="col-span-1 text-right">Del</div>
+                        </div>
+
+                        <div id="stop-container" class="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+                            <!-- Color stop rows rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN (5 cols): EXPORT CONFIGURATION & LIVE CODE OUTPUT -->
+                <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-22">
+                    <div class="bg-slate-50/80 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl p-5 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">Export Palette</h3>
+                            <span id="create-ext-badge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/80 dark:bg-midnight-800 text-slate-700 dark:text-slate-300">.pal</span>
+                        </div>
+
+                        <!-- Target Format Selector -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Target Format</label>
+                            <select id="create-out-format" onchange="onFormatOptionsChange('create')"
+                                class="w-full text-sm font-semibold bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-xl px-3.5 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                                <option value="gis">AguaceroWx / GIS (.pal)</option>
+                                <option value="radarscope">RadarScope / WeatherWise (.pal)</option>
+                                <option value="gwcfc">GWCFC Radar (.pal)</option>
+                                <option value="wspal">WSV3 (.wspal)</option>
+                                <option value="polarwx">PolarWx (.json)</option>
+                                <option value="windy">Windy (.txt)</option>
+                                <option value="grlevelx">GRLevelX (.pal)</option>
+                                <option value="gr2a2">GR2Analyst 2 (.pal)</option>
+                                <option value="arcgis">ArcGIS Pro / ArcMap (.clr)</option>
+                                <option value="qgis">QGIS Raster Color Map (.txt)</option>
+                                <option value="cpt">GMT / Panoply / Matplotlib (.cpt)</option>
+                                <option value="tuple">Ventusky / CSS Tuple (.txt)</option>
+                            </select>
+                        </div>
+
+                        <!-- FORMAT-SPECIFIC DYNAMIC OPTIONS: STUDIO -->
+                        <div id="create-format-options" class="space-y-3">
+                            <!-- Populated dynamically based on format -->
+                        </div>
+
+                        <!-- Generated Output Textarea -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-600 dark:text-slate-400">Generated Output</label>
+                                <span id="create-line-count" class="text-[11px] font-mono text-slate-400">0 lines</span>
+                            </div>
+                            <textarea id="create-output" readonly rows="13"
+                                class="w-full font-mono text-xs leading-relaxed p-3.5 rounded-xl bg-white dark:bg-midnight-950 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-sky-300 focus:outline-none resize-y"></textarea>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <button onclick="copyText('create-output')" type="button"
+                                class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-white border border-slate-900 dark:border-midnight-600 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                                </svg>
+                                Copy Output
+                            </button>
+                            <button onclick="downloadFormattedFile('create-output', 'create-out-format')" type="button"
+                                class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-600/20 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                Download File
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             PANEL 2: CONVERT
+        ====================================================================== -->
+        <section id="panel-convert" class="hidden space-y-6">
+            <div class="bg-slate-50/80 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl p-6 shadow-sm space-y-6">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- INPUT COLUMN -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">1. Input Palette Data</label>
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-midnight-700 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                </svg>
+                                Open File
+                                <input type="file" accept=".wspal,.pal,.json,.txt,.clr,.cpt" class="hidden" onchange="handleFileLoad(event, 'conv-input', 'conv-in-format', false)">
+                            </label>
+                        </div>
+                        <textarea id="conv-input" rows="12" oninput="runConversion()" placeholder="Paste AguaceroWx / GIS .pal, RadarScope/WeatherWise .pal, GWCFC Radar .pal, WSV3 .wspal, PolarWx JSON, Windy Array, GRLevelX, GR2Analyst 2, ArcGIS .clr, QGIS, GMT .cpt, or Ventusky Tuple text here..."
+                            class="w-full font-mono text-xs leading-relaxed p-3.5 rounded-xl bg-white dark:bg-midnight-950 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-sky-300 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40 resize-y"></textarea>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex-1 min-w-[180px]">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Input Format</label>
+                                <select id="conv-in-format" onchange="runConversion()"
+                                    class="w-full text-xs font-semibold bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-xl px-3 py-2.5 text-slate-800 dark:text-slate-200">
+                                    <option value="auto">Auto-Detect</option>
+                                    <option value="gis">AguaceroWx / GIS (.pal)</option>
+                                    <option value="radarscope">RadarScope / WeatherWise (.pal)</option>
+                                    <option value="gwcfc">GWCFC Radar (.pal)</option>
+                                    <option value="wspal">WSV3 (.wspal)</option>
+                                    <option value="polarwx">PolarWx (.json)</option>
+                                    <option value="windy">Windy (.txt)</option>
+                                    <option value="grlevelx">GRLevelX (.pal)</option>
+                                    <option value="gr2a2">GR2Analyst 2 (.pal)</option>
+                                    <option value="arcgis">ArcGIS Pro / ArcMap (.clr)</option>
+                                    <option value="qgis">QGIS Raster Color Map (.txt)</option>
+                                    <option value="cpt">GMT / Panoply / Matplotlib (.cpt)</option>
+                                    <option value="tuple">Ventusky / CSS Tuple (.txt)</option>
+                                </select>
+                            </div>
+                            <button onclick="sendConvertToStudio()" type="button"
+                                class="mt-5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-sky-600 dark:text-sky-400 border border-slate-200 dark:border-midnight-700 transition">
+                                Open in Studio →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- OUTPUT COLUMN -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">2. Converted Output</label>
+                            <span id="conv-ext-badge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-200/80 dark:bg-midnight-800 text-slate-700 dark:text-slate-300">.pal</span>
+                        </div>
+
+                        <textarea id="conv-output" readonly rows="12" placeholder="Converted colormap output will appear here..."
+                            class="w-full font-mono text-xs leading-relaxed p-3.5 rounded-xl bg-white dark:bg-midnight-950 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-emerald-300 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-y"></textarea>
+
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-end gap-3">
+                                <div class="flex-1 min-w-[200px]">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Output Format</label>
+                                    <select id="conv-out-format" onchange="onFormatOptionsChange('conv')"
+                                        class="w-full text-xs font-semibold bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 rounded-xl px-3 py-2.5 text-slate-800 dark:text-slate-200">
+                                        <option value="gis">AguaceroWx / GIS (.pal)</option>
+                                        <option value="radarscope">RadarScope / WeatherWise (.pal)</option>
+                                        <option value="gwcfc">GWCFC Radar (.pal)</option>
+                                        <option value="wspal">WSV3 (.wspal)</option>
+                                        <option value="polarwx">PolarWx (.json)</option>
+                                        <option value="windy">Windy (.txt)</option>
+                                        <option value="grlevelx">GRLevelX (.pal)</option>
+                                        <option value="gr2a2">GR2Analyst 2 (.pal)</option>
+                                        <option value="arcgis">ArcGIS Pro / ArcMap (.clr)</option>
+                                        <option value="qgis">QGIS Raster Color Map (.txt)</option>
+                                        <option value="cpt">GMT / Panoply / Matplotlib (.cpt)</option>
+                                        <option value="tuple">Ventusky / CSS Tuple (.txt)</option>
+                                    </select>
+                                </div>
+
+                                <button onclick="runConversion()" type="button"
+                                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition">
+                                    Convert Now
+                                </button>
+                            </div>
+
+                            <!-- FORMAT-SPECIFIC DYNAMIC OPTIONS: CONVERT -->
+                            <div id="conv-format-options" class="space-y-3"></div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button onclick="copyText('conv-output')" type="button"
+                                class="flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-white border border-slate-900 dark:border-midnight-600 transition">
+                                Copy Output
+                            </button>
+                            <button onclick="downloadFormattedFile('conv-output', 'conv-out-format')" type="button"
+                                class="flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition">
+                                Download File
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-200 dark:border-midnight-700 bg-slate-50/60 dark:bg-midnight-900/60 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-700 dark:text-slate-200">WxColormapTools</span>
+                <span>•</span>
+                <span>Copyright © 2026 ClimiWX. All rights reserved.</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="https://www.wxtools.org/" target="_blank" rel="noopener noreferrer"
+                    class="font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+                    Explore Community Colormaps at wxtools.org ↗
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- NON-INTRUSIVE TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- CUSTOM DOWNLOAD FILENAME MODAL (REPLACES PROMPT) -->
+    <div id="download-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Save Palette File</h3>
+                <button onclick="closeDownloadModal()" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Filename & Extension</label>
+                <input type="text" id="download-filename-input"
+                    class="w-full font-mono text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                <p id="download-domain-hint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5"></p>
+            </div>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button onclick="closeDownloadModal()" type="button"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-midnight-800 dark:hover:bg-midnight-700 text-slate-700 dark:text-slate-300 transition">
+                    Cancel
+                </button>
+                <button onclick="confirmDownload()" type="button"
+                    class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition">
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // =========================================================================
+    // 1. STATE & BUILT-IN METEOROLOGICAL PRESETS
+    // =========================================================================
+    let colorStops = [
+        { val: 5,  r: 4,   g: 233, b: 231, a: 255, type: 'gradient' },
+        { val: 15, r: 1,   g: 159, b: 244, a: 255, type: 'gradient' },
+        { val: 25, r: 3,   g: 0,   b: 244, a: 255, type: 'gradient' },
+        { val: 35, r: 2,   g: 253, b: 2,   a: 255, type: 'gradient' },
+        { val: 45, r: 253, g: 248, b: 2,   a: 255, type: 'gradient' },
+        { val: 55, r: 253, g: 0,   b: 0,   a: 255, type: 'gradient' },
+        { val: 65, r: 248, g: 0,   b: 253, a: 255, type: 'gradient' },
+        { val: 75, r: 255, g: 255, b: 255, a: 255, type: 'gradient' }
+    ];
+
+    let rampRenderMode = 'smooth'; // 'smooth' | 'stepped'
+
+    function createDefaultFormatOptions(defaultName, defaultFileName) {
+        return {
+            // AguaceroWx / GIS (.pal)
+            gisIncludeComments: false,
+            gisCommentTitle: defaultName,
+            gisCommentUnits: 'dBZ',
+            gisAlwaysAlpha: false,
+            // GWCFC Radar (.pal)
+            gwcfcProduct: 'BR',
+            gwcfcIncludeComment: true,
+            // Windy 3 modes: 'default' | 'radar' | 'satellite'
+            windyMode: 'default',
+            windySatSourceUnit: 'c', // 'c' | 'f' | 'k'
+            // RadarScope / WeatherWise / GR2A Table Settings
+            tableIncludeHeader: true,
+            tableProduct: 'BR',
+            tableUnits: 'dBZ',
+            tableStep: '10',
+            tableScale: '1.0',
+            tableOffset: '0.0',
+            tableDecimals: '1',
+            tableUseRf: false,
+            tableRfColor: '#404040',
+            tableFileName: defaultFileName,
+            // WSV3
+            wspalName: defaultName,
+            wspalStepMode: 'solid', // 'solid' | 'gradient'
+            // PolarWx
+            polarwxName: defaultName,
+            polarwxLayer: 'fill/2mtemp',
+            polarwxMode: 'banded',
+            // QGIS
+            qgisInterpolation: 'INTERPOLATED', // 'INTERPOLATED' | 'DISCRETE' | 'EXACT'
+            // GMT / Panoply / Matplotlib (.cpt)
+            cptMode: 'continuous' // 'continuous' | 'discrete'
+        };
+    }
+
+    const formatOptionsState = {
+        create: createDefaultFormatOptions('NWS Base Reflectivity', 'nws_base_reflectivity.pal'),
+        conv: createDefaultFormatOptions('Converted Palette', 'converted_palette.pal')
+    };
+
+    const BUILT_IN_PRESETS = {
+        nws_radar: {
+            name: 'NWS Base Reflectivity (dBZ)',
+            format: 'gis',
+            product: 'BR',
+            units: 'dBZ',
+            step: '10',
+            scale: '1.0',
+            offset: '0.0',
+            windyMode: 'radar',
+            stops: [
+                { val: 5,  r: 4,   g: 233, b: 231, a: 255, type: 'gradient' },
+                { val: 15, r: 1,   g: 159, b: 244, a: 255, type: 'gradient' },
+                { val: 25, r: 3,   g: 0,   b: 244, a: 255, type: 'gradient' },
+                { val: 35, r: 2,   g: 253, b: 2,   a: 255, type: 'gradient' },
+                { val: 45, r: 253, g: 248, b: 2,   a: 255, type: 'gradient' },
+                { val: 55, r: 253, g: 0,   b: 0,   a: 255, type: 'gradient' },
+                { val: 65, r: 248, g: 0,   b: 253, a: 255, type: 'gradient' },
+                { val: 75, r: 255, g: 255, b: 255, a: 255, type: 'gradient' }
+            ]
+        }
+    };
+
+    const FORMAT_EXTENSIONS = {
+        gis: '.pal',
+        radarscope: '.pal',
+        gwcfc: '.pal',
+        wspal: '.wspal',
+        polarwx: '.json',
+        windy: '.txt',
+        grlevelx: '.pal',
+        gr2a2: '.pal',
+        arcgis: '.clr',
+        qgis: '.txt',
+        cpt: '.cpt',
+        tuple: '.txt'
+    };
+
+    const FORMAT_DOMAIN_HINTS = {
+        gis: 'AguaceroWx / GIS 4-column (Val R G B) or 5-column (Val R G B A) table (.pal).',
+        radarscope: 'RadarScope / WeatherWise color table (.pal) with Table Settings header.',
+        gwcfc: 'GWCFC Radar palette (.pal) with Product header and Color: Val R G B lines.',
+        wspal: 'WSV3 Colormap domain (.wspal) with Line 1 title and RGBA|Value stops.',
+        polarwx: 'PolarWx JSON colormap (.json) with 0.0–1.0 normalized alpha & bands.',
+        windy: 'Windy plain text array (.txt) for easy copy-paste into Windy custom settings.',
+        grlevelx: 'GRLevelX legacy palette (.pal) using separate Color: and Value: directives.',
+        gr2a2: 'GR2Analyst 2 palette (.pal) with Product, Units, Step, Scale, and Decimals.',
+        arcgis: 'ArcGIS Pro / ArcMap ASCII colormap (.clr) using 4-column Value R G B rows.',
+        qgis: 'QGIS Raster Color Map export (.txt) using Value,R,G,B,Alpha,Label format.',
+        cpt: 'Generic Mapping Tools / Panoply / Matplotlib Color Palette Table (.cpt).',
+        tuple: 'Ventusky / CSS tuple format (.txt) using (Value,#HEX,Alpha%).'
+    };
+
+    let pendingDownloadPayload = { text: '', filename: 'palette.pal' };
+
+    // =========================================================================
+    // 2. THEME & TAB NAVIGATION
+    // =========================================================================
+    function initTheme() {
+        const saved = localStorage.getItem('wxcolormaptools-theme');
+        if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+        updateThemeUI();
+    }
+
+    function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('wxcolormaptools-theme', isDark ? 'dark' : 'light');
+        updateThemeUI();
+        drawStudioRamp();
+    }
+
+    function updateThemeUI() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const sun = document.getElementById('icon-sun');
+        const moon = document.getElementById('icon-moon');
+        const label = document.getElementById('theme-label');
+        if (sun && moon && label) {
+            if (isDark) {
+                sun.classList.remove('hidden');
+                moon.classList.add('hidden');
+                label.textContent = 'Light';
+            } else {
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+                label.textContent = 'Dark';
+            }
+        }
+    }
+
+    function switchTab(tabId) {
+        const panelCreate = document.getElementById('panel-create');
+        const panelConvert = document.getElementById('panel-convert');
+        const btnCreate = document.getElementById('tab-btn-create');
+        const btnConvert = document.getElementById('tab-btn-convert');
+
+        const activeClasses = ['bg-white', 'dark:bg-midnight-800', 'text-sky-600', 'dark:text-sky-400', 'shadow-sm'];
+        const inactiveClasses = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-slate-200'];
+
+        if (tabId === 'create') {
+            panelCreate.classList.remove('hidden');
+            panelConvert.classList.add('hidden');
+            btnCreate.classList.add(...activeClasses);
+            btnCreate.classList.remove(...inactiveClasses);
+            btnConvert.classList.remove(...activeClasses);
+            btnConvert.classList.add(...inactiveClasses);
+            renderStops();
+            drawStudioRamp();
+        } else {
+            panelConvert.classList.remove('hidden');
+            panelCreate.classList.add('hidden');
+            btnConvert.classList.add(...activeClasses);
+            btnConvert.classList.remove(...inactiveClasses);
+            btnCreate.classList.remove(...activeClasses);
+            btnCreate.classList.add(...inactiveClasses);
+            renderFormatOptionsUI('conv');
+            runConversion();
+        }
+    }
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const colorStyles = type === 'error'
+            ? 'bg-rose-600 text-white border-rose-500'
+            : type === 'success'
+            ? 'bg-emerald-600 text-white border-emerald-500'
+            : 'bg-slate-900 dark:bg-midnight-800 text-white border-slate-700 dark:border-midnight-600';
+
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg border transition-all duration-200 transform translate-y-2 opacity-0 ${colorStyles}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+            toast.classList.add('opacity-0', 'translate-y-2');
+            setTimeout(() => toast.remove(), 220);
+        }, 2800);
+    }
+
+    // =========================================================================
+    // 3. PRESET LOADER
+    // =========================================================================
+    function loadBuiltInPreset(key) {
+        if (!key || !BUILT_IN_PRESETS[key]) return;
+        const preset = BUILT_IN_PRESETS[key];
+        colorStops = preset.stops.map(s => ({ ...s }));
+
+        ['create', 'conv'].forEach(ctx => {
+            const st = formatOptionsState[ctx];
+            st.gisCommentTitle = preset.name;
+            st.gisCommentUnits = preset.units || 'dBZ';
+            st.gwcfcProduct = preset.product || 'BR';
+            st.wspalName = preset.name;
+            st.polarwxName = preset.name;
+            st.tableProduct = preset.product || 'BR';
+            st.tableUnits = preset.units || 'dBZ';
+            st.tableStep = preset.step || '10';
+            st.tableScale = preset.scale || '1.0';
+            st.tableOffset = preset.offset || '0.0';
+            st.windyMode = preset.windyMode || 'default';
+        });
+
+        const createFmt = document.getElementById('create-out-format');
+        if (createFmt && preset.format) {
+            createFmt.value = preset.format;
+        }
+
+        switchTab('create');
+        onFormatOptionsChange('create');
+        renderStops();
+        document.getElementById('global-preset-select').value = '';
+        showToast(`Loaded "${preset.name}"`, 'success');
+    }
+
+    // =========================================================================
+    // 4. AUTO-DETECTION & PARSERS (ALL 12 FORMATS)
+    // =========================================================================
+    function clamp255(n) {
+        const parsed = Math.round(parseFloat(n));
+        if (isNaN(parsed)) return 0;
+        return Math.max(0, Math.min(255, parsed));
+    }
+
+    function roundVal(v) {
+        return Math.round(v * 10000) / 10000;
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function rgbToHex(r, g, b) {
+        return '#' + (1 << 24 | clamp255(r) << 16 | clamp255(g) << 8 | clamp255(b)).toString(16).slice(1).toUpperCase();
+    }
+
+    function hexToRgb(hex) {
+        let clean = hex.trim().replace('#', '');
+        if (clean.length === 3) {
+            clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+        }
+        const bigint = parseInt(clean.slice(0, 6), 16);
+        if (isNaN(bigint)) return { r: 255, g: 255, b: 255 };
+        return {
+            r: (bigint >> 16) & 255,
+            g: (bigint >> 8) & 255,
+            b: bigint & 255
+        };
+    }
+
+    function autoDetectFormat(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return 'gis';
+        const lower = trimmed.toLowerCase();
+        const lines = trimmed.split('\n').map(l => l.trim()).filter(Boolean);
+
+        // PolarWx JSON
+        if (trimmed.startsWith('{') && lower.includes('polarwx-colormap')) {
+            return 'polarwx';
+        }
+        // Windy JSON array
+        if (trimmed.startsWith('[')) {
+            return 'windy';
+        }
+        // QGIS Raster Color Map export
+        if (lower.includes('qgis generated color map') || lower.includes('interpolation:')) {
+            return 'qgis';
+        }
+        // GMT / Panoply / Matplotlib .cpt (8-column z0 r0 g0 b0 z1 r1 g1 b1 or B/F/N lines)
+        if (lines.some(l => /^-?[\d.]+\s+\d+\s+\d+\s+\d+\s+-?[\d.]+\s+\d+\s+\d+\s+\d+/.test(l)) ||
+            lines.some(l => /^[BFN]\s+\d+\s+\d+\s+\d+/.test(l))) {
+            return 'cpt';
+        }
+        // WSV3 .wspal (R,G,B,A|Val or R,G,B,A;R,G,B,A|Val)
+        if (lines.some(l => /^\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*;\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+)?\s*\|\s*-?[\d.]+/.test(l))) {
+            return 'wspal';
+        }
+        // Ventusky / Tuple (Val, #Hex, %)
+        if (/\(\s*-?[\d.]+\s*,\s*#[0-9a-fA-F]{3,8}\s*,\s*[\d.]+%?\s*\)/.test(trimmed)) {
+            return 'tuple';
+        }
+        // GRLevelX uses separate Color: r g b and Value: x lines
+        if (/^color:\s*\d+\s+\d+\s+\d+\s*$/im.test(trimmed) && /^value:\s*-?[\d.]+/im.test(trimmed)) {
+            return 'grlevelx';
+        }
+        // GWCFC Radar (.pal) vs RadarScope / WeatherWise / GR2A
+        if (/^(solidcolor4?|color4?):/im.test(trimmed)) {
+            if (lower.includes('gwcfc') || (/^product\s*:/im.test(trimmed) && !/^step\s*:/im.test(trimmed))) {
+                return 'gwcfc';
+            }
+            if (lower.includes('decimals:')) return 'gr2a2';
+            return 'radarscope';
+        }
+        // AguaceroWx / GIS (.pal)
+        const numericRows = lines.filter(l => !l.startsWith('#') && !l.startsWith(';') && /^-?[\d.]+/.test(l));
+        if (numericRows.length > 0) {
+            return 'gis';
+        }
+        return 'gis';
+    }
+
+    function parseHeaderMetadata(lines, targetStates) {
+        lines.forEach(line => {
+            const hashUnitMatch = line.match(/^#\s*units\s*:\s*(.+)$/i);
+            if (hashUnitMatch) {
+                targetStates.forEach(st => { st.gisCommentUnits = hashUnitMatch[1].trim(); });
+                return;
+            }
+            if (line.startsWith('#') && !/^#\s*(units|color_model|qgis)/i.test(line)) {
+                const title = line.replace(/^#+\s*/, '').trim();
+                if (title) {
+                    targetStates.forEach(st => { st.gisCommentTitle = title; });
+                }
+                return;
+            }
+            const m = line.match(/^(product|units|step|scale|offset|decimals|rf)\s*:\s*(.+)$/i);
+            if (!m) return;
+            const key = m[1].toLowerCase();
+            const val = m[2].trim();
+            targetStates.forEach(st => {
+                if (key === 'product') {
+                    st.tableProduct = val;
+                    st.gwcfcProduct = val;
+                }
+                if (key === 'units') st.tableUnits = val;
+                if (key === 'step') st.tableStep = val;
+                if (key === 'scale') st.tableScale = val;
+                if (key === 'offset') st.tableOffset = val;
+                if (key === 'decimals') st.tableDecimals = val;
+                if (key === 'rf') {
+                    const rgb = val.split(/\s+/).map(n => parseInt(n, 10));
+                    if (rgb.length >= 3 && !rgb.some(isNaN)) {
+                        st.tableUseRf = true;
+                        st.tableRfColor = rgbToHex(rgb[0], rgb[1], rgb[2]);
+                    }
+                }
+            });
+        });
+    }
+
+    function handleFileLoad(event, targetTextareaId, formatSelectId, autoImport) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            document.getElementById(targetTextareaId).value = content;
+            const detected = autoDetectFormat(content);
+            if (formatSelectId) {
+                document.getElementById(formatSelectId).value = detected;
+            }
+            const baseTitle = file.name.replace(/\.[^/.]+$/, '');
+            ['create', 'conv'].forEach(ctx => {
+                formatOptionsState[ctx].gisCommentTitle = baseTitle;
+                formatOptionsState[ctx].wspalName = baseTitle;
+                formatOptionsState[ctx].polarwxName = baseTitle;
+                formatOptionsState[ctx].tableFileName = file.name;
+            });
+
+            if (autoImport) {
+                importToEditor();
+            } else {
+                runConversion();
+                showToast(`Loaded ${file.name} (${detected.toUpperCase()})`, 'success');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    function parseInput(text, format, silent = false) {
+        let arr = [];
+        text = text.trim();
+        if (!text) {
+            if (!silent) showToast('Please paste colormap data or open a file first.', 'error');
+            return null;
+        }
+
+        if (format === 'auto') {
+            format = autoDetectFormat(text);
+        }
+
+        try {
+            if (format === 'wspal') {
+                const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+                const stopRegex = /^(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*;\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+))?\s*\|\s*(-?[\d.]+)$/;
+                let detectedMode = 'gradient';
+                let titleLine = null;
+
+                lines.forEach((line, idx) => {
+                    const m = line.match(stopRegex);
+                    if (m) {
+                        const val = parseFloat(m[9]);
+                        if (m[5] !== undefined) {
+                            detectedMode = 'solid';
+                            const a = clamp255(m[8]);
+                            arr.push({
+                                val,
+                                r: clamp255(m[5]),
+                                g: clamp255(m[6]),
+                                b: clamp255(m[7]),
+                                a,
+                                type: a < 255 ? 'solid_alpha' : 'solid'
+                            });
+                        } else {
+                            const a = clamp255(m[4]);
+                            arr.push({
+                                val,
+                                r: clamp255(m[1]),
+                                g: clamp255(m[2]),
+                                b: clamp255(m[3]),
+                                a,
+                                type: a < 255 ? 'gradient_alpha' : 'gradient'
+                            });
+                        }
+                    } else if (idx === 0 && !line.includes('|')) {
+                        titleLine = line;
+                    }
+                });
+
+                ['create', 'conv'].forEach(ctx => {
+                    if (titleLine) formatOptionsState[ctx].wspalName = titleLine;
+                    formatOptionsState[ctx].wspalStepMode = detectedMode;
+                });
+            }
+            else if (format === 'polarwx') {
+                const obj = JSON.parse(text);
+                const cm = obj.colormap || obj;
+                const stops = cm.stops || [];
+                const isBanded = cm.mode === 'banded';
+                stops.forEach(s => {
+                    if (s && typeof s.v === 'number' && Array.isArray(s.cs) && s.cs.length > 0) {
+                        const c = s.cs[0];
+                        const alphaFloat = c[3] !== undefined ? parseFloat(c[3]) : 1;
+                        const alpha255 = alphaFloat <= 1 ? Math.round(alphaFloat * 255) : clamp255(alphaFloat);
+                        const a = clamp255(alpha255);
+                        arr.push({
+                            val: s.v,
+                            r: clamp255(c[0]),
+                            g: clamp255(c[1]),
+                            b: clamp255(c[2]),
+                            a,
+                            type: isBanded ? (a < 255 ? 'solid_alpha' : 'solid') : (a < 255 ? 'gradient_alpha' : 'gradient')
+                        });
+                    }
+                });
+
+                ['create', 'conv'].forEach(ctx => {
+                    if (obj.name) formatOptionsState[ctx].polarwxName = obj.name;
+                    if (obj.layer) formatOptionsState[ctx].polarwxLayer = obj.layer;
+                    if (cm.mode) formatOptionsState[ctx].polarwxMode = cm.mode;
+                });
+            }
+            else if (format === 'tuple') {
+                const tupleRegex = /\(\s*(-?[\d.]+)\s*,\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\s*,\s*([\d.]+)%?\s*\)/g;
+                let match;
+                while ((match = tupleRegex.exec(text)) !== null) {
+                    const val = parseFloat(match[1]);
+                    const rgb = hexToRgb(match[2]);
+                    const pct = parseFloat(match[3]);
+                    const a = clamp255(isNaN(pct) ? 255 : Math.round((pct / 100) * 255));
+                    arr.push({
+                        val,
+                        r: rgb.r,
+                        g: rgb.g,
+                        b: rgb.b,
+                        a,
+                        type: a < 255 ? 'gradient_alpha' : 'gradient'
+                    });
+                }
+            }
+            else if (format === 'windy') {
+                const parsed = JSON.parse(text);
+                arr = parsed
+                    .filter(i => Array.isArray(i) && Array.isArray(i[1]))
+                    .map(i => {
+                        const a = i[1][3] !== undefined ? clamp255(i[1][3]) : 255;
+                        return {
+                            val: parseFloat(i[0]),
+                            r: clamp255(i[1][0]),
+                            g: clamp255(i[1][1]),
+                            b: clamp255(i[1][2]),
+                            a,
+                            type: a < 255 ? 'gradient_alpha' : 'gradient'
+                        };
+                    });
+            }
+            else if (format === 'gis') {
+                const lines = text.split('\n').map(l => l.trim());
+                parseHeaderMetadata(lines, [formatOptionsState.create, formatOptionsState.conv]);
+                lines.forEach(clean => {
+                    if (!clean || clean.startsWith('#') || clean.startsWith(';')) return;
+                    const p = clean.split(/[\s,]+/).filter(Boolean);
+                    if (p.length >= 4 && !isNaN(parseFloat(p[0]))) {
+                        const a = p[4] !== undefined ? clamp255(p[4]) : 255;
+                        arr.push({
+                            val: parseFloat(p[0]),
+                            r: clamp255(p[1]),
+                            g: clamp255(p[2]),
+                            b: clamp255(p[3]),
+                            a,
+                            type: a < 255 ? 'gradient_alpha' : 'gradient'
+                        });
+                    }
+                });
+            }
+            else if (format === 'grlevelx') {
+                const lines = text.split('\n').map(l => l.trim());
+                parseHeaderMetadata(lines, [formatOptionsState.create, formatOptionsState.conv]);
+                let currentRGB = null;
+                lines.forEach(l => {
+                    if (!l || l.startsWith(';')) return;
+                    if (l.toLowerCase().startsWith('color:')) {
+                        const p = l.split(':')[1].trim().split(/\s+/);
+                        if (p.length >= 3) {
+                            currentRGB = { r: clamp255(p[0]), g: clamp255(p[1]), b: clamp255(p[2]) };
+                        }
+                    } else if (l.toLowerCase().startsWith('value:') && currentRGB) {
+                        const val = parseFloat(l.split(':')[1].trim());
+                        if (!isNaN(val)) {
+                            arr.push({ val, r: currentRGB.r, g: currentRGB.g, b: currentRGB.b, a: 255, type: 'gradient' });
+                        }
+                        currentRGB = null;
+                    }
+                });
+            }
+            else if (format === 'gr2a2' || format === 'radarscope' || format === 'gwcfc') {
+                const lines = text.split('\n').map(l => l.trim());
+                parseHeaderMetadata(lines, [formatOptionsState.create, formatOptionsState.conv]);
+                lines.forEach(l => {
+                    if (!l || l.startsWith(';') || l.startsWith('#')) return;
+                    const match = l.match(/^(solidcolor4?|color4?)\s*:\s*(.+)$/i);
+                    if (match) {
+                        const dirLower = match[1].toLowerCase();
+                        const p = match[2].trim().split(/\s+/);
+                        if (p.length >= 4) {
+                            const val = parseFloat(p[0]);
+                            const r = clamp255(p[1]);
+                            const g = clamp255(p[2]);
+                            const b = clamp255(p[3]);
+                            const hasAlpha = dirLower.endsWith('4');
+                            const isSolid = dirLower.startsWith('solid');
+                            const a = p.length >= 5 ? clamp255(p[4]) : 255;
+                            const type = isSolid
+                                ? (hasAlpha || a < 255 ? 'solid_alpha' : 'solid')
+                                : (hasAlpha || a < 255 ? 'gradient_alpha' : 'gradient');
+                            arr.push({ val, r, g, b, a, type });
+                        }
+                    }
+                });
+            }
+            else if (format === 'arcgis') {
+                text.split('\n').forEach(l => {
+                    const clean = l.trim();
+                    if (!clean || clean.startsWith('#') || clean.startsWith(';')) return;
+                    const p = clean.split(/\s+/);
+                    if (p.length >= 4 && !isNaN(parseFloat(p[0]))) {
+                        arr.push({
+                            val: parseFloat(p[0]),
+                            r: clamp255(p[1]),
+                            g: clamp255(p[2]),
+                            b: clamp255(p[3]),
+                            a: 255,
+                            type: 'gradient'
+                        });
+                    }
+                });
+            }
+            else if (format === 'qgis') {
+                text.split('\n').forEach(l => {
+                    const clean = l.trim();
+                    if (!clean || clean.startsWith('#')) return;
+                    if (clean.toUpperCase().startsWith('INTERPOLATION:')) {
+                        const mode = clean.split(':')[1].trim().toUpperCase();
+                        ['create', 'conv'].forEach(ctx => { formatOptionsState[ctx].qgisInterpolation = mode; });
+                        return;
+                    }
+                    const p = clean.split(',');
+                    if (p.length >= 4 && !isNaN(parseFloat(p[0]))) {
+                        const a = p[4] !== undefined ? clamp255(p[4]) : 255;
+                        arr.push({
+                            val: parseFloat(p[0]),
+                            r: clamp255(p[1]),
+                            g: clamp255(p[2]),
+                            b: clamp255(p[3]),
+                            a,
+                            type: a < 255 ? 'gradient_alpha' : 'gradient'
+                        });
+                    }
+                });
+            }
+            else if (format === 'cpt') {
+                const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+                let lastStop = null;
+                lines.forEach(l => {
+                    if (l.startsWith('#') || /^[BFN]\s+/i.test(l)) return;
+                    const p = l.split(/\s+/);
+                    if (p.length >= 8 && !isNaN(parseFloat(p[0]))) {
+                        const z0 = parseFloat(p[0]);
+                        const r0 = clamp255(p[1]);
+                        const g0 = clamp255(p[2]);
+                        const b0 = clamp255(p[3]);
+                        const z1 = parseFloat(p[4]);
+                        const r1 = clamp255(p[5]);
+                        const g1 = clamp255(p[6]);
+                        const b1 = clamp255(p[7]);
+                        const isDiscrete = (r0 === r1 && g0 === g1 && b0 === b1);
+                        if (arr.length === 0 || arr[arr.length - 1].val !== z0) {
+                            arr.push({ val: z0, r: r0, g: g0, b: b0, a: 255, type: isDiscrete ? 'solid' : 'gradient' });
+                        }
+                        lastStop = { val: z1, r: r1, g: g1, b: b1, a: 255, type: isDiscrete ? 'solid' : 'gradient' };
+                    }
+                });
+                if (lastStop && (arr.length === 0 || arr[arr.length - 1].val !== lastStop.val)) {
+                    arr.push(lastStop);
+                }
+            }
+        } catch (e) {
+            if (!silent) showToast('Error parsing input data. Verify format or syntax.', 'error');
+            return null;
+        }
+
+        if (arr.length === 0) {
+            if (!silent) showToast('No valid color stops found in input.', 'error');
+            return null;
+        }
+        return arr.sort((a, b) => a.val - b.val);
+    }
+
+    // =========================================================================
+    // 5. FORMATTERS (ALL 12 FORMATS)
+    // =========================================================================
+    function buildTableHeader(opts, includeDecimals) {
+        if (!opts.tableIncludeHeader) return '';
+        const headerLines = [];
+        if (opts.tableProduct && opts.tableProduct.trim()) headerLines.push(`Product: ${opts.tableProduct.trim()}`);
+        if (opts.tableUnits && opts.tableUnits.trim()) headerLines.push(`Units: ${opts.tableUnits.trim()}`);
+        if (opts.tableStep && opts.tableStep.trim()) headerLines.push(`Step: ${opts.tableStep.trim()}`);
+        if (opts.tableScale && opts.tableScale.trim()) headerLines.push(`Scale: ${opts.tableScale.trim()}`);
+        if (opts.tableOffset && opts.tableOffset.trim() && opts.tableOffset.trim() !== '0.0' && opts.tableOffset.trim() !== '0') {
+            headerLines.push(`Offset: ${opts.tableOffset.trim()}`);
+        }
+        if (includeDecimals && opts.tableDecimals && opts.tableDecimals.trim()) {
+            headerLines.push(`Decimals: ${opts.tableDecimals.trim()}`);
+        }
+        if (opts.tableUseRf && opts.tableRfColor) {
+            const rf = hexToRgb(opts.tableRfColor);
+            headerLines.push(`RF: ${rf.r} ${rf.g} ${rf.b}`);
+        }
+        return headerLines.length > 0 ? headerLines.join('\n') + '\n\n' : '';
+    }
+
+    function formatOutput(arr, format, ctx = 'create') {
+        if (!arr || arr.length === 0) return '';
+        const sorted = [...arr].sort((a, b) => a.val - b.val);
+        const opts = formatOptionsState[ctx] || formatOptionsState.create;
+
+        if (format === 'wspal') {
+            const title = (opts.wspalName || 'Custom WSV3 Palette').trim();
+            const mode = opts.wspalStepMode || 'solid';
+            const lines = [title];
+
+            if (mode === 'gradient') {
+                sorted.forEach(s => {
+                    lines.push(`${s.r},${s.g},${s.b},${s.a}|${s.val}`);
+                });
+            } else {
+                for (let idx = 0; idx < sorted.length; idx++) {
+                    const curr = sorted[idx];
+                    if (idx === 0) {
+                        lines.push(`${curr.r},${curr.g},${curr.b},0|${roundVal(curr.val - 0.0001)}`);
+                        lines.push(`${curr.r},${curr.g},${curr.b},${curr.a}|${curr.val}`);
+                    } else {
+                        const prev = sorted[idx - 1];
+                        lines.push(`${prev.r},${prev.g},${prev.b},${prev.a};${curr.r},${curr.g},${curr.b},${curr.a}|${curr.val}`);
+                    }
+                }
+            }
+            return lines.join('\n');
+        }
+        else if (format === 'polarwx') {
+            const name = (opts.polarwxName || 'Custom PolarWx Palette').trim();
+            const layer = (opts.polarwxLayer || 'fill/2mtemp').trim();
+            const mode = opts.polarwxMode || 'banded';
+
+            const stops = sorted.map(s => {
+                const alphaNorm = Math.round((s.a / 255) * 1000) / 1000;
+                return {
+                    v: s.val,
+                    cs: [[s.r, s.g, s.b, alphaNorm]]
+                };
+            });
+
+            const first = sorted[0];
+            const last = sorted[sorted.length - 1];
+            const under = [first.r, first.g, first.b, Math.round((first.a / 255) * 1000) / 1000];
+            const over = [last.r, last.g, last.b, Math.round((last.a / 255) * 1000) / 1000];
+
+            const bands = [];
+            const minInt = Math.floor(first.val);
+            const maxInt = Math.ceil(last.val);
+            const span = maxInt - minInt;
+            if (span >= 0 && span <= 2000) {
+                for (let v = minInt; v <= maxInt; v++) bands.push(v);
+            } else {
+                sorted.forEach(s => bands.push(s.val));
+            }
+
+            const payload = {
+                type: 'polarwx-colormap',
+                version: 1,
+                name,
+                layer,
+                kind: 'fill',
+                colormap: {
+                    mode,
+                    stops,
+                    under,
+                    over,
+                    bands
+                }
+            };
+            return JSON.stringify(payload, null, 1);
+        }
+        else if (format === 'windy') {
+            const windyMode = opts.windyMode || 'default';
+            if (windyMode === 'radar') {
+                const filtered = sorted.filter(s => s.val !== 100 && s.val !== 101 && s.val !== 255);
+                const entries = filtered.map(i => `[${i.val},[${i.r},${i.g},${i.b},${i.a}]]`);
+                entries.push(`[100,[0,0,0,255]]`);
+                entries.push(`[101,[0,0,0,0]]`);
+                entries.push(`[255,[0,0,0,0]]`);
+                return `[\n${entries.join(',\n')}\n]`;
+            }
+            if (windyMode === 'satellite') {
+                const srcUnit = opts.windySatSourceUnit || 'c';
+                const converted = sorted.map(i => {
+                    let tempF = i.val;
+                    if (srcUnit === 'c') {
+                        tempF = (i.val * 9 / 5) + 32;
+                    } else if (srcUnit === 'k') {
+                        tempF = ((i.val - 273.15) * 9 / 5) + 32;
+                    }
+                    const satVal = roundVal(118.4 - tempF);
+                    return { val: satVal, r: i.r, g: i.g, b: i.b, a: i.a };
+                }).sort((a, b) => a.val - b.val);
+
+                const entries = converted.map(i => `[${i.val},[${i.r},${i.g},${i.b},${i.a}]]`);
+                return `[\n${entries.join(',\n')}\n]`;
+            }
+            const strArr = sorted.map(i => `[${i.val},[${i.r},${i.g},${i.b},${i.a}]]`);
+            return `[\n${strArr.join(',\n')}\n]`;
+        }
+        else if (format === 'tuple') {
+            const desc = [...arr].sort((a, b) => b.val - a.val);
+            return desc.map(i => {
+                const hex = rgbToHex(i.r, i.g, i.b);
+                const pct = Math.round((i.a / 255) * 100);
+                return `(${i.val},${hex},${pct}%)`;
+            }).join(',\n');
+        }
+        else if (format === 'radarscope') {
+            const header = buildTableHeader(opts, false);
+            const body = sorted.map(i => {
+                const t = i.type || (i.a < 255 ? 'gradient_alpha' : 'gradient');
+                switch (t) {
+                    case 'solid':
+                        return `SolidColor: ${i.val} ${i.r} ${i.g} ${i.b}`;
+                    case 'solid_alpha':
+                        return `SolidColor4: ${i.val} ${i.r} ${i.g} ${i.b} ${i.a}`;
+                    case 'gradient_alpha':
+                        return `Color4: ${i.val} ${i.r} ${i.g} ${i.b} ${i.a}`;
+                    case 'gradient':
+                    default:
+                        return `Color: ${i.val} ${i.r} ${i.g} ${i.b}`;
+                }
+            }).join('\n');
+            return header + body;
+        }
+        else if (format === 'grlevelx') {
+            const header = buildTableHeader(opts, false);
+            const body = sorted.map(i => `Color: ${i.r} ${i.g} ${i.b}\nValue: ${i.val}`).join('\n');
+            return header + body;
+        }
+        else if (format === 'gr2a2') {
+            const header = buildTableHeader(opts, true);
+            const body = sorted.map(i => {
+                const t = i.type || 'gradient';
+                const directive = (t === 'solid' || t === 'solid_alpha') ? 'SolidColor' : 'Color';
+                return `${directive}: ${i.val} ${i.r} ${i.g} ${i.b} ${i.a}`;
+            }).join('\n');
+            return header + body;
+        }
+        else if (format === 'gwcfc') {
+            const headerLines = [];
+            if (opts.gwcfcProduct && opts.gwcfcProduct.trim()) {
+                headerLines.push(`Product: ${opts.gwcfcProduct.trim()}`);
+            }
+            if (opts.gwcfcIncludeComment) {
+                headerLines.push(`; Exported from WxColormapTools`);
+            }
+            const prefix = headerLines.length > 0 ? headerLines.join('\n') + '\n' : '';
+            const body = sorted.map(i => {
+                return i.a < 255
+                    ? `Color: ${i.val} ${i.r} ${i.g} ${i.b} ${i.a}`
+                    : `Color: ${i.val} ${i.r} ${i.g} ${i.b}`;
+            }).join('\n');
+            return prefix + body;
+        }
+        else if (format === 'gis') {
+            const headerLines = [];
+            if (opts.gisIncludeComments) {
+                if (opts.gisCommentTitle && opts.gisCommentTitle.trim()) {
+                    headerLines.push(`# ${opts.gisCommentTitle.trim()}`);
+                }
+                if (opts.gisCommentUnits && opts.gisCommentUnits.trim()) {
+                    headerLines.push(`# Units: ${opts.gisCommentUnits.trim()}`);
+                }
+            }
+            const prefix = headerLines.length > 0 ? headerLines.join('\n') + '\n' : '';
+            const body = sorted.map(i => {
+                if (opts.gisAlwaysAlpha || i.a < 255) {
+                    return `${i.val} ${i.r} ${i.g} ${i.b} ${i.a}`;
+                }
+                return `${i.val} ${i.r} ${i.g} ${i.b}`;
+            }).join('\n');
+            return prefix + body;
+        }
+        else if (format === 'arcgis') {
+            return sorted.map(i => `${i.val} ${i.r} ${i.g} ${i.b}`).join('\n');
+        }
+        else if (format === 'qgis') {
+            const interp = opts.qgisInterpolation || 'INTERPOLATED';
+            const lines = [
+                '# QGIS Generated Color Map Export File',
+                `INTERPOLATION:${interp}`
+            ];
+            sorted.forEach(i => {
+                lines.push(`${i.val},${i.r},${i.g},${i.b},${i.a},${i.val}`);
+            });
+            return lines.join('\n');
+        }
+        else if (format === 'cpt') {
+            const isDiscrete = opts.cptMode === 'discrete';
+            const lines = [
+                '# COLOR_MODEL = RGB',
+                '# Generated by WxColormapTools'
+            ];
+            if (sorted.length === 1) {
+                const s = sorted[0];
+                lines.push(`${s.val}\t${s.r}\t${s.g}\t${s.b}\t${s.val}\t${s.r}\t${s.g}\t${s.b}`);
+            } else {
+                for (let idx = 0; idx < sorted.length - 1; idx++) {
+                    const c0 = sorted[idx];
+                    const c1 = sorted[idx + 1];
+                    const endRgb = isDiscrete ? `${c0.r}\t${c0.g}\t${c0.b}` : `${c1.r}\t${c1.g}\t${c1.b}`;
+                    lines.push(`${c0.val}\t${c0.r}\t${c0.g}\t${c0.b}\t${c1.val}\t${endRgb}`);
+                }
+            }
+            const first = sorted[0];
+            const last = sorted[sorted.length - 1];
+            lines.push(`B\t${first.r}\t${first.g}\t${first.b}`);
+            lines.push(`F\t${last.r}\t${last.g}\t${last.b}`);
+            lines.push('N\t0\t0\t0');
+            return lines.join('\n');
+        }
+        return '';
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC FORMAT OPTIONS UI
+    // =========================================================================
+    function updateFormatState(ctx, key, value) {
+        formatOptionsState[ctx][key] = value;
+        if (ctx === 'create') {
+            renderCreateOutput();
+        } else {
+            runConversion();
+        }
+    }
+
+    function onFormatOptionsChange(ctx) {
+        const format = document.getElementById(`${ctx}-out-format`).value;
+        const badge = document.getElementById(`${ctx}-ext-badge`);
+        if (badge) badge.textContent = FORMAT_EXTENSIONS[format] || '.pal';
+        renderFormatOptionsUI(ctx);
+        if (ctx === 'create') {
+            renderCreateOutput();
+        } else {
+            runConversion();
+        }
+    }
+
+    function renderFormatOptionsUI(ctx) {
+        const format = document.getElementById(`${ctx}-out-format`).value;
+        const container = document.getElementById(`${ctx}-format-options`);
+        const st = formatOptionsState[ctx];
+
+        if (format === 'windy') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-600 dark:text-sky-400">Windy Export Mode</span>
+                        <span class="text-[11px] font-mono text-slate-400">.txt array</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-midnight-900 p-1 rounded-lg border border-slate-200 dark:border-midnight-700">
+                        <button type="button" onclick="updateFormatState('${ctx}', 'windyMode', 'default'); renderFormatOptionsUI('${ctx}');"
+                            class="py-1.5 px-2 rounded-md text-xs font-semibold transition ${st.windyMode === 'default' ? 'bg-white dark:bg-midnight-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                            Default
+                        </button>
+                        <button type="button" onclick="updateFormatState('${ctx}', 'windyMode', 'radar'); renderFormatOptionsUI('${ctx}');"
+                            class="py-1.5 px-2 rounded-md text-xs font-semibold transition ${st.windyMode === 'radar' ? 'bg-white dark:bg-midnight-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                            Radar (dBZ)
+                        </button>
+                        <button type="button" onclick="updateFormatState('${ctx}', 'windyMode', 'satellite'); renderFormatOptionsUI('${ctx}');"
+                            class="py-1.5 px-2 rounded-md text-xs font-semibold transition ${st.windyMode === 'satellite' ? 'bg-white dark:bg-midnight-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                            Satellite IR
+                        </button>
+                    </div>
+                    ${st.windyMode === 'default' ? `
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Exports raw stop values directly (Windy defaults: <code class="font-mono">K</code> temp, <code class="font-mono">m/s</code> wind, <code class="font-mono">mm</code>/<code class="font-mono">cm</code> precip).
+                        </p>
+                    ` : ''}
+                    ${st.windyMode === 'radar' ? `
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Defaults to <code class="font-mono">dBZ</code> and appends required Windy radar tail stops: <code class="font-mono">[100,[0,0,0,255]]</code>, <code class="font-mono">[101,[0,0,0,0]]</code>, and <code class="font-mono">[255,[0,0,0,0]]</code>.
+                        </p>
+                    ` : ''}
+                    ${st.windyMode === 'satellite' ? `
+                        <div class="space-y-2 pt-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Input Temp Unit:</label>
+                                <select onchange="updateFormatState('${ctx}', 'windySatSourceUnit', this.value)"
+                                    class="text-xs font-semibold bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200">
+                                    <option value="c" ${st.windySatSourceUnit === 'c' ? 'selected' : ''}>Celsius (°C)</option>
+                                    <option value="f" ${st.windySatSourceUnit === 'f' ? 'selected' : ''}>Fahrenheit (°F)</option>
+                                    <option value="k" ${st.windySatSourceUnit === 'k' ? 'selected' : ''}>Kelvin (K)</option>
+                                </select>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                                Maps <code class="font-mono">48°C (118.4°F) → 0</code>, with values increasing in <code class="font-mono">°F</code> as cloud-top temperatures drop.
+                            </p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+        else if (format === 'radarscope' || format === 'grlevelx' || format === 'gr2a2') {
+            const titleLabel = format === 'radarscope' ? 'RadarScope / WeatherWise Table Settings'
+                : format === 'gr2a2' ? 'GR2Analyst 2 Table Settings'
+                : 'GRLevelX Table Settings';
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800 dark:text-slate-200">${titleLabel}</span>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                            <input type="checkbox" ${st.tableIncludeHeader ? 'checked' : ''}
+                                onchange="updateFormatState('${ctx}', 'tableIncludeHeader', this.checked); renderFormatOptionsUI('${ctx}');"
+                                class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                            Include Header
+                        </label>
+                    </div>
+                    <div class="${st.tableIncludeHeader ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5' : 'hidden'}">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Product</label>
+                            <input type="text" value="${escapeHtml(st.tableProduct)}" placeholder="e.g. BR"
+                                oninput="updateFormatState('${ctx}', 'tableProduct', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Units</label>
+                            <input type="text" value="${escapeHtml(st.tableUnits)}" placeholder="e.g. dBZ"
+                                oninput="updateFormatState('${ctx}', 'tableUnits', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Scale</label>
+                            <input type="text" value="${escapeHtml(st.tableScale)}" placeholder="1.0"
+                                oninput="updateFormatState('${ctx}', 'tableScale', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Offset</label>
+                            <input type="text" value="${escapeHtml(st.tableOffset)}" placeholder="0.0"
+                                oninput="updateFormatState('${ctx}', 'tableOffset', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Step</label>
+                            <input type="text" value="${escapeHtml(st.tableStep)}" placeholder="5.0"
+                                oninput="updateFormatState('${ctx}', 'tableStep', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        ${format === 'gr2a2' ? `
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Decimals</label>
+                            <input type="text" value="${escapeHtml(st.tableDecimals)}" placeholder="1"
+                                oninput="updateFormatState('${ctx}', 'tableDecimals', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        ` : ''}
+                        <div class="col-span-2 sm:col-span-3 pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-midnight-700">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                                <input type="checkbox" ${st.tableUseRf ? 'checked' : ''}
+                                    onchange="updateFormatState('${ctx}', 'tableUseRf', this.checked)"
+                                    class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                                RF Color (Range-Folded)
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="color" value="${escapeHtml(st.tableRfColor)}"
+                                    oninput="updateFormatState('${ctx}', 'tableRfColor', this.value); this.nextElementSibling.value = this.value.toUpperCase();"
+                                    class="w-6 h-6 rounded cursor-pointer">
+                                <input type="text" value="${escapeHtml(st.tableRfColor)}" maxlength="7"
+                                    onchange="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ updateFormatState('${ctx}', 'tableRfColor', this.value); this.previousElementSibling.value = this.value; }"
+                                    class="w-20 font-mono text-xs px-2 py-1 rounded-md bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-slate-200">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        else if (format === 'wspal') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">WSV3 Palette Name (Line 1)</label>
+                        <input type="text" value="${escapeHtml(st.wspalName)}" placeholder="e.g. SN Teal"
+                            oninput="updateFormatState('${ctx}', 'wspalName', this.value)"
+                            class="w-full font-mono text-xs px-3 py-2 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Step Transition Mode</label>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-midnight-900 p-1 rounded-lg border border-slate-200 dark:border-midnight-700">
+                            <button type="button" onclick="updateFormatState('${ctx}', 'wspalStepMode', 'solid'); renderFormatOptionsUI('${ctx}');"
+                                class="py-1.5 px-2.5 rounded-md text-xs font-semibold transition ${st.wspalStepMode === 'solid' ? 'bg-white dark:bg-midnight-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                                Solid Steps (R1;R2|V)
+                            </button>
+                            <button type="button" onclick="updateFormatState('${ctx}', 'wspalStepMode', 'gradient'); renderFormatOptionsUI('${ctx}');"
+                                class="py-1.5 px-2.5 rounded-md text-xs font-semibold transition ${st.wspalStepMode === 'gradient' ? 'bg-white dark:bg-midnight-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500 dark:text-slate-400'}">
+                                Gradient Steps (R|V)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        else if (format === 'polarwx') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Palette Name</label>
+                            <input type="text" value="${escapeHtml(st.polarwxName)}" placeholder="2m Temp (°F)"
+                                oninput="updateFormatState('${ctx}', 'polarwxName', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Layer ID</label>
+                            <input type="text" value="${escapeHtml(st.polarwxLayer)}" placeholder="fill/2mtemp"
+                                oninput="updateFormatState('${ctx}', 'polarwxLayer', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Colormap Mode</label>
+                        <select onchange="updateFormatState('${ctx}', 'polarwxMode', this.value)"
+                            class="w-full text-xs font-semibold bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white">
+                            <option value="banded" ${st.polarwxMode === 'banded' ? 'selected' : ''}>banded (Discrete Bands)</option>
+                            <option value="gradient" ${st.polarwxMode === 'gradient' ? 'selected' : ''}>gradient (Smooth Interpolation)</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+        }
+        else if (format === 'qgis') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">QGIS Interpolation Mode</label>
+                    <select onchange="updateFormatState('${ctx}', 'qgisInterpolation', this.value)"
+                        class="w-full text-xs font-semibold bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white">
+                        <option value="INTERPOLATED" ${st.qgisInterpolation === 'INTERPOLATED' ? 'selected' : ''}>INTERPOLATED (Linear Ramp)</option>
+                        <option value="DISCRETE" ${st.qgisInterpolation === 'DISCRETE' ? 'selected' : ''}>DISCRETE (Stepped Intervals)</option>
+                        <option value="EXACT" ${st.qgisInterpolation === 'EXACT' ? 'selected' : ''}>EXACT (Unique Values)</option>
+                    </select>
+                </div>
+            `;
+        }
+        else if (format === 'cpt') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">GMT / Panoply CPT Segment Type</label>
+                    <select onchange="updateFormatState('${ctx}', 'cptMode', this.value)"
+                        class="w-full text-xs font-semibold bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white">
+                        <option value="continuous" ${st.cptMode === 'continuous' ? 'selected' : ''}>Continuous (z0 RGB0 → z1 RGB1)</option>
+                        <option value="discrete" ${st.cptMode === 'discrete' ? 'selected' : ''}>Discrete / Stepped (z0 RGB0 → z1 RGB0)</option>
+                    </select>
+                </div>
+            `;
+        }
+        else if (format === 'arcgis') {
+            container.innerHTML = `
+                <div class="p-3 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 text-[11px] text-slate-500 dark:text-slate-400">
+                    Exports standard 4-column <code class="font-mono text-slate-700 dark:text-slate-200">Value R G B</code> ASCII colormap (<code class="font-mono">.clr</code>) compatible with ArcGIS Pro & ArcMap raster symbology.
+                </div>
+            `;
+        }
+        else if (format === 'gis') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-teal-600 dark:text-teal-400">AguaceroWx / GIS (.pal) Options</span>
+                        <span class="text-[11px] font-mono text-slate-400">Val R G B [A]</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <input type="checkbox" ${st.gisAlwaysAlpha ? 'checked' : ''}
+                                onchange="updateFormatState('${ctx}', 'gisAlwaysAlpha', this.checked)"
+                                class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                            Always include Alpha (255)
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                            <input type="checkbox" ${st.gisIncludeComments ? 'checked' : ''}
+                                onchange="updateFormatState('${ctx}', 'gisIncludeComments', this.checked); renderFormatOptionsUI('${ctx}');"
+                                class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                            Include # Header
+                        </label>
+                    </div>
+                    <div class="${st.gisIncludeComments ? 'grid grid-cols-2 gap-2' : 'hidden'}">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Title (#)</label>
+                            <input type="text" value="${escapeHtml(st.gisCommentTitle)}" placeholder="ClimiTemp(Dec26)"
+                                oninput="updateFormatState('${ctx}', 'gisCommentTitle', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Units (# Units:)</label>
+                            <input type="text" value="${escapeHtml(st.gisCommentUnits)}" placeholder="°C"
+                                oninput="updateFormatState('${ctx}', 'gisCommentUnits', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Omits <code class="font-mono">255</code> alpha by default for clean AguaceroWx <code class="font-mono">Value R G B</code> rows, while automatically keeping alpha on any transparent stops (<code class="font-mono">&lt; 255</code>).
+                    </p>
+                </div>
+            `;
+        }
+        else if (format === 'gwcfc') {
+            container.innerHTML = `
+                <div class="p-3.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-blue-600 dark:text-blue-400">GWCFC Radar (.pal) Options</span>
+                        <span class="text-[11px] font-mono text-slate-400">Color: Val R G B</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 items-end">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Product</label>
+                            <input type="text" value="${escapeHtml(st.gwcfcProduct)}" placeholder="t2m / BR"
+                                oninput="updateFormatState('${ctx}', 'gwcfcProduct', this.value)"
+                                class="w-full font-mono text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white">
+                        </div>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 pb-1.5 cursor-pointer">
+                            <input type="checkbox" ${st.gwcfcIncludeComment ? 'checked' : ''}
+                                onchange="updateFormatState('${ctx}', 'gwcfcIncludeComment', this.checked)"
+                                class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                            Include ; Comment
+                        </label>
+                    </div>
+                </div>
+            `;
+        }
+        else {
+            container.innerHTML = '';
+        }
+    }
+
+    // =========================================================================
+    // 7. QUICK CONVERT LOGIC
+    // =========================================================================
+    function runConversion() {
+        const inputEl = document.getElementById('conv-input');
+        const outputEl = document.getElementById('conv-output');
+        if (!inputEl || !outputEl) return;
+
+        const input = inputEl.value;
+        if (!input.trim()) {
+            outputEl.value = '';
+            return;
+        }
+        const inFormat = document.getElementById('conv-in-format').value;
+        const outFormat = document.getElementById('conv-out-format').value;
+        const parsedArr = parseInput(input, inFormat, true);
+        if (parsedArr) {
+            outputEl.value = formatOutput(parsedArr, outFormat, 'conv');
+        }
+    }
+
+    function sendConvertToStudio() {
+        const input = document.getElementById('conv-input').value;
+        const inFormat = document.getElementById('conv-in-format').value;
+        const parsedArr = parseInput(input, inFormat, false);
+        if (parsedArr && parsedArr.length > 0) {
+            colorStops = parsedArr;
+            switchTab('create');
+            showToast(`Loaded ${parsedArr.length} stops into Studio`, 'success');
+        }
+    }
+
+    // =========================================================================
+    // 8. LIVE COLOR RAMP CANVAS & INTERACTIVE INSPECTOR
+    // =========================================================================
+    function setRampRenderMode(mode) {
+        rampRenderMode = mode;
+        const btnSmooth = document.getElementById('ramp-mode-smooth');
+        const btnStepped = document.getElementById('ramp-mode-stepped');
+
+        const activeCls = ['bg-white', 'dark:bg-midnight-700', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
+        const inactiveCls = ['text-slate-600', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
+
+        if (mode === 'smooth') {
+            btnSmooth.classList.add(...activeCls);
+            btnSmooth.classList.remove(...inactiveCls);
+            btnStepped.classList.remove(...activeCls);
+            btnStepped.classList.add(...inactiveCls);
+        } else {
+            btnStepped.classList.add(...activeCls);
+            btnStepped.classList.remove(...inactiveCls);
+            btnSmooth.classList.remove(...activeCls);
+            btnSmooth.classList.add(...inactiveCls);
+        }
+        drawStudioRamp();
+    }
+
+    function sampleColorAtNormalized(sorted, t) {
+        if (sorted.length === 0) return { val: 0, r: 128, g: 128, b: 128, a: 255 };
+        if (sorted.length === 1) return { ...sorted[0] };
+
+        const minVal = sorted[0].val;
+        const maxVal = sorted[sorted.length - 1].val;
+        const span = maxVal - minVal;
+        if (span <= 0) return { ...sorted[0] };
+
+        const targetVal = minVal + t * span;
+
+        for (let i = 0; i < sorted.length - 1; i++) {
+            const s0 = sorted[i];
+            const s1 = sorted[i + 1];
+            if (targetVal >= s0.val && targetVal <= s1.val) {
+                const segSpan = s1.val - s0.val;
+                const localT = segSpan > 0 ? (targetVal - s0.val) / segSpan : 0;
+                const isStopSolid = rampRenderMode === 'stepped' || s0.type === 'solid' || s0.type === 'solid_alpha';
+                if (isStopSolid) {
+                    return { val: roundVal(targetVal), r: s0.r, g: s0.g, b: s0.b, a: s0.a };
+                }
+                return {
+                    val: roundVal(targetVal),
+                    r: Math.round(s0.r + (s1.r - s0.r) * localT),
+                    g: Math.round(s0.g + (s1.g - s0.g) * localT),
+                    b: Math.round(s0.b + (s1.b - s0.b) * localT),
+                    a: Math.round(s0.a + (s1.a - s0.a) * localT)
+                };
+            }
+        }
+        const last = sorted[sorted.length - 1];
+        return { val: roundVal(targetVal), r: last.r, g: last.g, b: last.b, a: last.a };
+    }
+
+    function drawStudioRamp() {
+        const canvas = document.getElementById('studio-ramp-canvas');
+        const ticksContainer = document.getElementById('ramp-ticks');
+        if (!canvas || !ticksContainer) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const width = Math.max(10, Math.floor(rect.width));
+        const height = Math.max(10, Math.floor(rect.height));
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const sorted = [...colorStops].sort((a, b) => a.val - b.val);
+        document.getElementById('studio-stop-count').textContent = `${sorted.length} stop${sorted.length === 1 ? '' : 's'}`;
+
+        if (sorted.length === 0) {
+            ticksContainer.innerHTML = '';
+            return;
+        }
+
+        const minVal = sorted[0].val;
+        const maxVal = sorted[sorted.length - 1].val;
+        const span = maxVal - minVal;
+
+        if (sorted.length === 1 || span <= 0) {
+            const s = sorted[0];
+            ctx.fillStyle = `rgba(${s.r}, ${s.g}, ${s.b}, ${s.a / 255})`;
+            ctx.fillRect(0, 0, width, height);
+        } else {
+            for (let i = 0; i < sorted.length - 1; i++) {
+                const s0 = sorted[i];
+                const s1 = sorted[i + 1];
+                const x0 = ((s0.val - minVal) / span) * width;
+                const x1 = ((s1.val - minVal) / span) * width;
+                const segWidth = Math.max(1, x1 - x0);
+
+                const isSolid = rampRenderMode === 'stepped' || s0.type === 'solid' || s0.type === 'solid_alpha';
+                if (isSolid) {
+                    ctx.fillStyle = `rgba(${s0.r}, ${s0.g}, ${s0.b}, ${s0.a / 255})`;
+                    ctx.fillRect(x0, 0, segWidth + 0.5, height);
+                } else {
+                    const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+                    grad.addColorStop(0, `rgba(${s0.r}, ${s0.g}, ${s0.b}, ${s0.a / 255})`);
+                    grad.addColorStop(1, `rgba(${s1.r}, ${s1.g}, ${s1.b}, ${s1.a / 255})`);
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x0, 0, segWidth + 0.5, height);
+                }
+            }
+        }
+
+        // Draw subtle stop pin markers along top edge
+        sorted.forEach(s => {
+            const pos = span > 0 ? ((s.val - minVal) / span) * width : width / 2;
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.fillRect(Math.max(0, Math.min(width - 2, pos - 1)), 0, 2, 7);
+            ctx.fillStyle = 'rgba(15,23,42,0.55)';
+            ctx.fillRect(Math.max(0, Math.min(width - 1, pos)), 0, 1, 7);
+        });
+
+        // Render bottom tick labels
+        ticksContainer.innerHTML = '';
+        if (sorted.length === 1 || span <= 0) {
+            ticksContainer.innerHTML = `<span class="absolute left-1/2 -translate-x-1/2">${sorted[0].val}</span>`;
+        } else {
+            let lastPx = -50;
+            sorted.forEach((s, idx) => {
+                const pct = ((s.val - minVal) / span) * 100;
+                const px = (pct / 100) * width;
+                const isEdge = idx === 0 || idx === sorted.length - 1;
+                if (isEdge || (px - lastPx >= 36 && width - px >= 28)) {
+                    const transform = idx === 0 ? 'translateX(0%)' : idx === sorted.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)';
+                    const tick = document.createElement('span');
+                    tick.className = 'absolute top-0 whitespace-nowrap';
+                    tick.style.left = `${pct}%`;
+                    tick.style.transform = transform;
+                    tick.textContent = s.val;
+                    ticksContainer.appendChild(tick);
+                    lastPx = px;
+                }
+            });
+        }
+    }
+
+    function initRampInteractions() {
+        const wrapper = document.getElementById('ramp-wrapper');
+        const swatch = document.getElementById('inspector-swatch');
+        const text = document.getElementById('inspector-text');
+        if (!wrapper) return;
+
+        wrapper.addEventListener('mousemove', (e) => {
+            const sorted = [...colorStops].sort((a, b) => a.val - b.val);
+            if (sorted.length === 0) return;
+            const rect = wrapper.getBoundingClientRect();
+            const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const sample = sampleColorAtNormalized(sorted, t);
+            const hex = rgbToHex(sample.r, sample.g, sample.b);
+            swatch.style.backgroundColor = `rgba(${sample.r}, ${sample.g}, ${sample.b}, ${sample.a / 255})`;
+            text.textContent = `Val: ${sample.val} • ${hex} • RGBA(${sample.r}, ${sample.g}, ${sample.b}, ${sample.a})`;
+        });
+
+        wrapper.addEventListener('mouseleave', () => {
+            swatch.style.backgroundColor = 'transparent';
+            text.textContent = 'Hover ramp to inspect • Click to add stop';
+        });
+
+        wrapper.addEventListener('click', (e) => {
+            const sorted = [...colorStops].sort((a, b) => a.val - b.val);
+            if (sorted.length === 0) return;
+            const rect = wrapper.getBoundingClientRect();
+            const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const sample = sampleColorAtNormalized(sorted, t);
+            colorStops.push({
+                val: sample.val,
+                r: sample.r,
+                g: sample.g,
+                b: sample.b,
+                a: sample.a,
+                type: sample.a < 255 ? 'gradient_alpha' : 'gradient'
+            });
+            colorStops.sort((a, b) => a.val - b.val);
+            renderStops();
+            showToast(`Inserted stop at ${sample.val}`, 'success');
+        });
+
+        window.addEventListener('resize', drawStudioRamp);
+    }
+
+    // =========================================================================
+    // 9. STUDIO STOP EDITOR & TRANSFORMATIONS
+    // =========================================================================
+    function importToEditor() {
+        const input = document.getElementById('import-editor-input').value;
+        const format = document.getElementById('import-editor-format').value;
+        const parsedArr = parseInput(input, format, false);
+
+        if (parsedArr && parsedArr.length > 0) {
+            colorStops = parsedArr;
+            renderStops();
+            renderFormatOptionsUI('create');
+            document.getElementById('import-editor-input').value = '';
+            showToast(`Imported ${parsedArr.length} color stops`, 'success');
+        }
+    }
+
+    function renderStops() {
+        const container = document.getElementById('stop-container');
+        if (!container) return;
+
+        if (colorStops.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-300 dark:border-midnight-700 text-xs text-slate-500 dark:text-slate-400">
+                    No color stops yet. Click <strong>+ Add Stop</strong> above to begin.
+                </div>
+            `;
+            drawStudioRamp();
+            renderCreateOutput();
+            return;
+        }
+
+        container.innerHTML = colorStops.map((stop, index) => {
+            const hex = rgbToHex(stop.r, stop.g, stop.b);
+            const t = stop.type || (stop.a < 255 ? 'gradient_alpha' : 'gradient');
+            return `
+                <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-white dark:bg-midnight-800 border border-slate-200 dark:border-midnight-700 hover:border-sky-400/60 dark:hover:border-sky-500/50 transition">
+                    <!-- Value -->
+                    <div class="col-span-4 sm:col-span-2">
+                        <input type="number" step="any" value="${stop.val}" aria-label="Stop Value"
+                            oninput="updateStop(${index}, 'val', this.value)"
+                            class="w-full font-mono text-xs px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                    </div>
+
+                    <!-- Color Swatch + Hex Input -->
+                    <div class="col-span-8 sm:col-span-4 flex items-center gap-1.5">
+                        <input type="color" value="${hex}" aria-label="Pick Color"
+                            oninput="updateStopColor(${index}, this.value, true)"
+                            onchange="updateStopColor(${index}, this.value, false)"
+                            class="w-8 h-8 rounded-lg cursor-pointer shrink-0">
+                        <input type="text" value="${hex}" maxlength="7" aria-label="Hex Color"
+                            onchange="updateStopHexText(${index}, this.value)"
+                            class="w-full min-w-0 font-mono text-xs uppercase px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                    </div>
+
+                    <!-- Alpha (0-255) -->
+                    <div class="col-span-4 sm:col-span-2">
+                        <input type="number" min="0" max="255" value="${stop.a}" aria-label="Alpha 0 to 255"
+                            oninput="updateStop(${index}, 'a', this.value)"
+                            class="w-full font-mono text-xs px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                    </div>
+
+                    <!-- Statement Type -->
+                    <div class="col-span-6 sm:col-span-3">
+                        <select aria-label="Stop Type" onchange="updateStopType(${index}, this.value)"
+                            class="w-full text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-midnight-900 border border-slate-200 dark:border-midnight-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+                            <option value="gradient" ${t === 'gradient' ? 'selected' : ''}>Gradient</option>
+                            <option value="gradient_alpha" ${t === 'gradient_alpha' ? 'selected' : ''}>Grad + Alpha</option>
+                            <option value="solid" ${t === 'solid' ? 'selected' : ''}>Solid Color</option>
+                            <option value="solid_alpha" ${t === 'solid_alpha' ? 'selected' : ''}>Solid + Alpha</option>
+                        </select>
+                    </div>
+
+                    <!-- Delete Button -->
+                    <div class="col-span-2 sm:col-span-1 flex justify-end">
+                        <button onclick="removeStop(${index})" type="button" title="Delete Stop"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        drawStudioRamp();
+        renderCreateOutput();
+    }
+
+    function updateStop(index, key, value) {
+        if (key === 'a') {
+            colorStops[index].a = clamp255(value);
+            if (colorStops[index].a < 255) {
+                if (colorStops[index].type === 'gradient') colorStops[index].type = 'gradient_alpha';
+                if (colorStops[index].type === 'solid') colorStops[index].type = 'solid_alpha';
+            }
+        } else {
+            const parsed = parseFloat(value);
+            colorStops[index][key] = isNaN(parsed) ? 0 : parsed;
+        }
+        drawStudioRamp();
+        renderCreateOutput();
+    }
+
+    function updateStopType(index, newType) {
+        colorStops[index].type = newType;
+        drawStudioRamp();
+        renderCreateOutput();
+    }
+
+    function applyBatchStopType(newType) {
+        if (!newType) return;
+        colorStops.forEach(s => { s.type = newType; });
+        document.getElementById('batch-stop-type').value = '';
+        renderStops();
+        showToast(`Updated all stops to ${newType.replace('_', ' + ')}`, 'success');
+    }
+
+    function updateStopColor(index, hex, skipFullRender) {
+        const rgb = hexToRgb(hex);
+        colorStops[index].r = rgb.r;
+        colorStops[index].g = rgb.g;
+        colorStops[index].b = rgb.b;
+        if (skipFullRender) {
+            const rows = document.getElementById('stop-container').children;
+            if (rows[index]) {
+                const hexInput = rows[index].querySelector('input[type="text"]');
+                if (hexInput) hexInput.value = hex.toUpperCase();
+            }
+            drawStudioRamp();
+            renderCreateOutput();
+        } else {
+            renderStops();
+        }
+    }
+
+    function updateStopHexText(index, rawHex) {
+        let clean = rawHex.trim();
+        if (!clean.startsWith('#')) clean = '#' + clean;
+        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(clean)) {
+            const rgb = hexToRgb(clean);
+            colorStops[index].r = rgb.r;
+            colorStops[index].g = rgb.g;
+            colorStops[index].b = rgb.b;
+        }
+        renderStops();
+    }
+
+    function addStop() {
+        const last = colorStops.length > 0 ? colorStops[colorStops.length - 1] : null;
+        const nextVal = last ? roundVal(last.val + 5) : 0;
+        const nextType = last ? (last.type || 'gradient') : 'gradient';
+        colorStops.push({ val: nextVal, r: 255, g: 255, b: 255, a: 255, type: nextType });
+        renderStops();
+    }
+
+    function removeStop(index) {
+        colorStops.splice(index, 1);
+        renderStops();
+    }
+
+    function sortStops() {
+        colorStops.sort((a, b) => a.val - b.val);
+        renderStops();
+        showToast('Sorted stops ascending', 'info');
+    }
+
+    function reverseStopColors() {
+        if (colorStops.length < 2) return;
+        const sorted = [...colorStops].sort((a, b) => a.val - b.val);
+        const reversedColors = sorted.map(s => ({ r: s.r, g: s.g, b: s.b, a: s.a, type: s.type })).reverse();
+        colorStops = sorted.map((s, idx) => ({
+            val: s.val,
+            r: reversedColors[idx].r,
+            g: reversedColors[idx].g,
+            b: reversedColors[idx].b,
+            a: reversedColors[idx].a,
+            type: reversedColors[idx].type
+        }));
+        renderStops();
+        showToast('Reversed color progression', 'info');
+    }
+
+    function distributeStopsEvenly() {
+        if (colorStops.length < 3) return;
+        const sorted = [...colorStops].sort((a, b) => a.val - b.val);
+        const minVal = sorted[0].val;
+        const maxVal = sorted[sorted.length - 1].val;
+        const step = (maxVal - minVal) / (sorted.length - 1);
+        colorStops = sorted.map((s, idx) => ({
+            ...s,
+            val: roundVal(minVal + step * idx)
+        }));
+        renderStops();
+        showToast('Distributed stop values evenly', 'info');
+    }
+
+    function applyUnitConversion() {
+        const type = document.getElementById('unit-conversion-type').value;
+        colorStops.forEach(stop => {
+            let v = stop.val;
+            switch (type) {
+                case 'k_to_c':   v = v - 273.15; break;
+                case 'c_to_k':   v = v + 273.15; break;
+                case 'c_to_f':   v = (v * 9 / 5) + 32; break;
+                case 'f_to_c':   v = (v - 32) * 5 / 9; break;
+                case 'k_to_f':   v = (v - 273.15) * 9 / 5 + 32; break;
+                case 'f_to_k':   v = (v - 32) * 5 / 9 + 273.15; break;
+                case 'ms_to_kts': v = v * 1.94384; break;
+                case 'kts_to_ms': v = v / 1.94384; break;
+                case 'ms_to_mph': v = v * 2.23694; break;
+                case 'mph_to_ms': v = v / 2.23694; break;
+                case 'mm_to_in': v = v / 25.4; break;
+                case 'in_to_mm': v = v * 25.4; break;
+                case 'mm_to_cm': v = v / 10; break;
+                case 'cm_to_mm': v = v * 10; break;
+                case 'in_to_cm': v = v * 2.54; break;
+                case 'cm_to_in': v = v / 2.54; break;
+            }
+            stop.val = roundVal(v);
+        });
+        renderStops();
+        showToast('Applied unit conversion', 'success');
+    }
+
+    function applyManualMath() {
+        const op = document.getElementById('math-operator').value;
+        const val = parseFloat(document.getElementById('math-val').value);
+        if (isNaN(val)) {
+            showToast('Enter a valid number for math offset/scale', 'error');
+            return;
+        }
+
+        colorStops.forEach(stop => {
+            let v = stop.val;
+            switch (op) {
+                case 'add':  v += val; break;
+                case 'sub':  v -= val; break;
+                case 'mult': v *= val; break;
+                case 'div':  if (val !== 0) v /= val; break;
+            }
+            stop.val = roundVal(v);
+        });
+        renderStops();
+        showToast('Applied math transformation', 'success');
+    }
+
+    function renderCreateOutput() {
+        const format = document.getElementById('create-out-format').value;
+        const output = formatOutput(colorStops, format, 'create');
+        const outEl = document.getElementById('create-output');
+        outEl.value = output;
+        const lineCount = output ? output.split('\n').length : 0;
+        document.getElementById('create-line-count').textContent = `${lineCount} line${lineCount === 1 ? '' : 's'}`;
+    }
+
+    // =========================================================================
+    // 10. CLIPBOARD & DOMAIN-AWARE FILE DOWNLOAD MODAL
+    // =========================================================================
+    function copyText(elementId) {
+        const txt = document.getElementById(elementId);
+        if (!txt || !txt.value) {
+            showToast('Nothing to copy', 'error');
+            return;
+        }
+        txt.select();
+        txt.setSelectionRange(0, 999999);
+        document.execCommand('copy');
+        showToast('Copied palette to clipboard', 'success');
+    }
+
+    function downloadFormattedFile(textareaId, formatSelectId) {
+        const text = document.getElementById(textareaId).value;
+        if (!text.trim()) {
+            showToast('No output generated to download', 'error');
+            return;
+        }
+
+        const format = document.getElementById(formatSelectId).value;
+        const ctx = formatSelectId.startsWith('create') ? 'create' : 'conv';
+        const ext = FORMAT_EXTENSIONS[format] || '.pal';
+        let defaultFileName = `wx_palette${ext}`;
+
+        if (format === 'wspal' && formatOptionsState[ctx].wspalName) {
+            const slug = formatOptionsState[ctx].wspalName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'wsv3_palette';
+            defaultFileName = `${slug}.wspal`;
+        } else if (format === 'polarwx' && formatOptionsState[ctx].polarwxName) {
+            const slug = formatOptionsState[ctx].polarwxName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'polarwx_colormap';
+            defaultFileName = `${slug}.json`;
+        } else if (format === 'gwcfc') {
+            const prodSlug = (formatOptionsState[ctx].gwcfcProduct || 'palette').toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+            defaultFileName = `GWCFC-${prodSlug}.pal`;
+        } else if (format === 'gis' && formatOptionsState[ctx].gisIncludeComments && formatOptionsState[ctx].gisCommentTitle) {
+            const slug = formatOptionsState[ctx].gisCommentTitle.replace(/[^a-zA-Z0-9_-]+/g, '') || 'aguacero_palette';
+            defaultFileName = `${slug}.pal`;
+        } else if (format === 'windy') {
+            defaultFileName = `windy_${formatOptionsState[ctx].windyMode}.txt`;
+        } else if ((format === 'radarscope' || format === 'gr2a2' || format === 'grlevelx') && formatOptionsState[ctx].tableProduct) {
+            const prodSlug = formatOptionsState[ctx].tableProduct.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            defaultFileName = `${format}_${prodSlug}.pal`;
+        } else if (format === 'arcgis') {
+            defaultFileName = 'arcgis_colormap.clr';
+        } else if (format === 'qgis') {
+            defaultFileName = 'qgis_colormap.txt';
+        } else if (format === 'cpt') {
+            defaultFileName = 'palette.cpt';
+        }
+
+        pendingDownloadPayload = { text, filename: defaultFileName };
+        const modal = document.getElementById('download-modal');
+        const input = document.getElementById('download-filename-input');
+        const hint = document.getElementById('download-domain-hint');
+
+        input.value = defaultFileName;
+        hint.textContent = FORMAT_DOMAIN_HINTS[format] || '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        input.focus();
+        input.select();
+    }
+
+    function closeDownloadModal() {
+        const modal = document.getElementById('download-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    function confirmDownload() {
+        const input = document.getElementById('download-filename-input');
+        const fileName = (input.value || pendingDownloadPayload.filename).trim();
+        if (!fileName) return;
+
+        const blob = new Blob([pendingDownloadPayload.text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        closeDownloadModal();
+        showToast(`Downloaded ${fileName}`, 'success');
+    }
+
+    document.getElementById('download-filename-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') confirmDownload();
+        if (e.key === 'Escape') closeDownloadModal();
+    });
+
+    // =========================================================================
+    // 11. BOOTSTRAP APPLICATION
+    // =========================================================================
+    initTheme();
+    initRampInteractions();
+    onFormatOptionsChange('create');
+    onFormatOptionsChange('conv');
+    renderStops();
+</script>
+
+</body>
+</html>
